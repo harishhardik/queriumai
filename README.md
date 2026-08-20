@@ -232,19 +232,6 @@ Use your browser's microphone to dictate questions (Web Speech API, hidden where
 
 ---
 
-## Team
-
-| Role | Name |
-| --- | --- |
-| **Team Lead** | Harish S T |
-| **Backend** | Ajay Thiraviya Doss J |
-| **Frontend** | Hariharan M |
-| **Database & Architecture** | Harish S T |
-| **Testing & Allocation** | Kishor M |
-| **Contributions** | Arvish B |
-
----
-
 ## License
 
 Built for the Sairam Hackathon 2026. See LICENSE for details.
