@@ -16,6 +16,8 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ShareThreadIdRouteImport } from './routes/share.$threadId'
+import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
+import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
 import { Route as AuthenticatedCIndexRouteImport } from './routes/_authenticated/c.index'
 import { Route as AuthenticatedCThreadIdRouteImport } from './routes/_authenticated/c.$threadId'
 
@@ -53,6 +55,16 @@ const ShareThreadIdRoute = ShareThreadIdRouteImport.update({
   path: '/share/$threadId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInSplatRoute = SignInSplatRouteImport.update({
+  id: '/sign-in/$',
+  path: '/sign-in/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpSplatRoute = SignUpSplatRouteImport.update({
+  id: '/sign-up/$',
+  path: '/sign-up/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCIndexRoute = AuthenticatedCIndexRouteImport.update({
   id: '/c/',
   path: '/c/',
@@ -71,6 +83,8 @@ export interface FileRoutesByFullPath {
   '/history': typeof AuthenticatedHistoryRoute
   '/api/chat': typeof ApiChatRoute
   '/share/$threadId': typeof ShareThreadIdRoute
+  '/sign-in/$': typeof SignInSplatRoute
+  '/sign-up/$': typeof SignUpSplatRoute
   '/c/$threadId': typeof AuthenticatedCThreadIdRoute
   '/c/': typeof AuthenticatedCIndexRoute
 }
@@ -81,6 +95,8 @@ export interface FileRoutesByTo {
   '/history': typeof AuthenticatedHistoryRoute
   '/api/chat': typeof ApiChatRoute
   '/share/$threadId': typeof ShareThreadIdRoute
+  '/sign-in/$': typeof SignInSplatRoute
+  '/sign-up/$': typeof SignUpSplatRoute
   '/c/$threadId': typeof AuthenticatedCThreadIdRoute
   '/c': typeof AuthenticatedCIndexRoute
 }
@@ -93,6 +109,8 @@ export interface FileRoutesById {
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/api/chat': typeof ApiChatRoute
   '/share/$threadId': typeof ShareThreadIdRoute
+  '/sign-in/$': typeof SignInSplatRoute
+  '/sign-up/$': typeof SignUpSplatRoute
   '/_authenticated/c/$threadId': typeof AuthenticatedCThreadIdRoute
   '/_authenticated/c/': typeof AuthenticatedCIndexRoute
 }
@@ -105,6 +123,8 @@ export interface FileRouteTypes {
     | '/history'
     | '/api/chat'
     | '/share/$threadId'
+    | '/sign-in/$'
+    | '/sign-up/$'
     | '/c/$threadId'
     | '/c/'
   fileRoutesByTo: FileRoutesByTo
@@ -115,6 +135,8 @@ export interface FileRouteTypes {
     | '/history'
     | '/api/chat'
     | '/share/$threadId'
+    | '/sign-in/$'
+    | '/sign-up/$'
     | '/c/$threadId'
     | '/c'
   id:
@@ -126,6 +148,8 @@ export interface FileRouteTypes {
     | '/_authenticated/history'
     | '/api/chat'
     | '/share/$threadId'
+    | '/sign-in/$'
+    | '/sign-up/$'
     | '/_authenticated/c/$threadId'
     | '/_authenticated/c/'
   fileRoutesById: FileRoutesById
@@ -136,6 +160,8 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ApiChatRoute: typeof ApiChatRoute
   ShareThreadIdRoute: typeof ShareThreadIdRoute
+  SignInSplatRoute: typeof SignInSplatRoute
+  SignUpSplatRoute: typeof SignUpSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -189,6 +215,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareThreadIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in/$': {
+      id: '/sign-in/$'
+      path: '/sign-in/$'
+      fullPath: '/sign-in/$'
+      preLoaderRoute: typeof SignInSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up/$': {
+      id: '/sign-up/$'
+      path: '/sign-up/$'
+      fullPath: '/sign-up/$'
+      preLoaderRoute: typeof SignUpSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/c/': {
       id: '/_authenticated/c/'
       path: '/c'
@@ -229,6 +269,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ApiChatRoute: ApiChatRoute,
   ShareThreadIdRoute: ShareThreadIdRoute,
+  SignInSplatRoute: SignInSplatRoute,
+  SignUpSplatRoute: SignUpSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -58,92 +58,23 @@ function json(body: unknown, status: number) {
   });
 }
 
+import { auth as getClerkAuth } from "@clerk/tanstack-react-start/server";
+
 async function authenticate(request: Request) {
   try {
-    const authHeader = request.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) return null;
-    const token = authHeader.slice("Bearer ".length);
-    if (token.split(".").length !== 3) return null;
-
-    const url = process.env["SUPABASE_URL"];
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-    if (!url || !key) return null;
-
-    const client = createClient(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: {
-        fetch: (input, init) => {
-          const headers = new Headers(init?.headers);
-          if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-          headers.set("apikey", key);
-          return fetch(input, { ...init, headers });
-        },
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    });
-
-    let userId: string | null = null;
-
-    // Try getClaims if supported by the client instance
-    if (typeof (client.auth as unknown as { getClaims?: Function }).getClaims === "function") {
-      const res = await (client.auth as unknown as { getClaims: (t: string) => Promise<{ data?: { claims?: { sub?: string } }; error?: unknown }> }).getClaims(token);
-      if (!res.error && res.data?.claims?.sub) {
-        userId = res.data.claims.sub;
-      }
-    }
-
-    // Fallback to getUser
-    if (!userId) {
-      const { data: userData, error: userError } = await client.auth.getUser(token);
-      if (!userError && userData?.user?.id) {
-        userId = userData.user.id;
-      }
-    }
-
-    // Fallback to parsing standard JWT sub
-    if (!userId) {
-      try {
-        const payloadBase64 = token.split(".")[1];
-        if (payloadBase64) {
-          const payloadJson = Buffer.from(payloadBase64, "base64").toString("utf-8");
-          const payload = JSON.parse(payloadJson);
-          if (payload && typeof payload.sub === "string") {
-            userId = payload.sub;
-          }
-        }
-      } catch {
-        // ignore parse error
-      }
-    }
-
+    const { userId } = await getClerkAuth();
     if (!userId) return null;
-    return { userId, token };
+    return { userId };
   } catch (err) {
     console.error("[CHAT] Authentication error:", err);
     return null;
   }
 }
 
-function getDbClient(token: string) {
-  const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (serviceKey) {
-    return supabaseAdmin;
-  }
-  const url = process.env["SUPABASE_URL"]!;
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-        headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
-      },
-      headers: { Authorization: `Bearer ${token}` },
-    },
-  });
+function getDbClient() {
+  return supabaseAdmin;
 }
+
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -173,7 +104,7 @@ export const Route = createFileRoute("/api/chat")({
           }
 
           const targetThreadId = threadId || crypto.randomUUID();
-          const dbClient = getDbClient(auth.token);
+          const dbClient = getDbClient();
 
           let { data: thread, error: threadError } = await dbClient
             .from("threads")

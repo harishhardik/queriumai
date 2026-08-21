@@ -62,7 +62,7 @@ function Landing() {
           <span className="font-display text-lg font-semibold text-foreground">Querium</span>
         </div>
         <Button asChild variant="ghost">
-          <Link to="/auth">Sign in</Link>
+          <Link to="/sign-in">Sign in</Link>
         </Button>
       </header>
 
@@ -81,7 +81,7 @@ function Landing() {
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <Button asChild size="lg" className="shadow-[var(--shadow-glow)]">
-              <Link to="/auth">Start analysing</Link>
+              <Link to="/sign-in">Start analysing</Link>
             </Button>
             <span className="text-xs text-muted-foreground">
               Includes a seeded sales database · 3,200 orders

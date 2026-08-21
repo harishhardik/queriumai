@@ -1,13 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, LayoutDashboard, LogOut, MessageSquarePlus, Trash2 } from "lucide-react";
+import { UserButton } from "@clerk/tanstack-react-start";
+import { History, LayoutDashboard, MessageSquarePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { createThread, deleteThread, listThreads } from "@/lib/threads.functions";
-import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import queriumMark from "@/assets/querium-mark.png";
+
 
 export const threadsQueryKey = ["threads"] as const;
 
@@ -124,20 +125,10 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId?: string }) {
         )}
       </nav>
 
-      <div className="border-t border-sidebar-border p-2">
-        <Button
-          variant="ghost"
-          className="w-full justify-start gap-2 text-muted-foreground"
-          onClick={async () => {
-            await supabase.auth.signOut();
-            queryClient.clear();
-            void navigate({ to: "/auth" });
-          }}
-        >
-          <LogOut className="size-4" />
-          Sign out
-        </Button>
+      <div className="border-t border-sidebar-border p-3 flex items-center justify-between gap-3">
+        <UserButton showName appearance={{ elements: { userButtonBox: "flex-row-reverse" } }} />
       </div>
     </aside>
   );
 }
+
