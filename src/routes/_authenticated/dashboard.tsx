@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@clerk/tanstack-react-start";
 import { ArrowDown, ArrowUp, LayoutDashboard, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -35,9 +36,10 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function DashboardPage() {
   const queryClient = useQueryClient();
-  const tilesKey = ["dashboard-tiles"] as const;
+  const { user } = useUser();
+  const tilesKey = ["dashboard-tiles", user?.id] as const;
 
-  const tiles = useQuery({ queryKey: tilesKey, queryFn: () => listDashboardTiles() });
+  const tiles = useQuery({ queryKey: tilesKey, queryFn: () => listDashboardTiles(), enabled: !!user?.id });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: tilesKey });
 

@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     const { userId } = await fetchClerkAuth();
     if (!userId) {
-      throw redirect({ to: "/sign-in" });
+      throw redirect({ to: "/sign-in/$" });
     }
     return { userId };
   },

@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@clerk/tanstack-react-start";
 import { Clock, Play, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -31,9 +32,10 @@ export const Route = createFileRoute("/_authenticated/history")({
 function HistoryPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const historyKey = ["query-history"] as const;
+  const { user } = useUser();
+  const historyKey = ["query-history", user?.id] as const;
 
-  const history = useQuery({ queryKey: historyKey, queryFn: () => listQueryHistory() });
+  const history = useQuery({ queryKey: historyKey, queryFn: () => listQueryHistory(), enabled: !!user?.id });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: historyKey });
 

@@ -50,6 +50,7 @@ export const listThreads = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("threads")
       .select("id, title, updated_at, is_shared")
+      .eq("user_id", context.userId)
       .order("updated_at", { ascending: false })
       .limit(100);
     if (error) throw new Error(error.message);
@@ -78,6 +79,7 @@ export const ensureThread = createServerFn({ method: "POST" })
     const { data: recent, error: recentError } = await context.supabase
       .from("threads")
       .select("id, title, updated_at, is_shared")
+      .eq("user_id", context.userId)
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -105,7 +107,11 @@ export const deleteThread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { threadId: string }) => input)
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("threads").delete().eq("id", data.threadId);
+    const { error } = await context.supabase
+      .from("threads")
+      .delete()
+      .eq("id", data.threadId)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -117,7 +123,8 @@ export const renameThread = createServerFn({ method: "POST" })
     const { error } = await context.supabase
       .from("threads")
       .update({ title: data.title.slice(0, 120) })
-      .eq("id", data.threadId);
+      .eq("id", data.threadId)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -126,15 +133,24 @@ export const getThreadMessages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { threadId: string }) => input)
   .handler(async ({ data, context }): Promise<{ title: string; is_shared: boolean; messages: Json[] }> => {
-    const [threadRes, messagesRes] = await Promise.all([
-      context.supabase.from("threads").select("title, is_shared").eq("id", data.threadId).maybeSingle(),
-      context.supabase
-        .from("messages")
-        .select("content")
-        .eq("thread_id", data.threadId)
-        .order("created_at", { ascending: true }),
-    ]);
+    const threadRes = await context.supabase
+      .from("threads")
+      .select("title, is_shared, user_id")
+      .eq("id", data.threadId)
+      .maybeSingle();
+
     if (threadRes.error) throw new Error(threadRes.error.message);
+    if (!threadRes.data) throw new Error("Thread not found");
+    if (threadRes.data.user_id !== context.userId && !threadRes.data.is_shared) {
+      throw new Error("Unauthorized to access this thread");
+    }
+
+    const messagesRes = await context.supabase
+      .from("messages")
+      .select("content")
+      .eq("thread_id", data.threadId)
+      .order("created_at", { ascending: true });
+
     if (messagesRes.error) throw new Error(messagesRes.error.message);
 
     const messages = (messagesRes.data ?? [])
@@ -147,8 +163,8 @@ export const getThreadMessages = createServerFn({ method: "GET" })
       );
 
     return {
-      title: threadRes.data?.title ?? "Conversation",
-      is_shared: !!threadRes.data?.is_shared,
+      title: threadRes.data.title ?? "Conversation",
+      is_shared: !!threadRes.data.is_shared,
       messages,
     };
   });
@@ -160,7 +176,8 @@ export const toggleThreadShare = createServerFn({ method: "POST" })
     const { error } = await context.supabase
       .from("threads")
       .update({ is_shared: data.isShared })
-      .eq("id", data.threadId);
+      .eq("id", data.threadId)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -169,7 +186,7 @@ export const getSharedThreadMessages = createServerFn({ method: "GET" })
   .inputValidator((input: { threadId: string }) => input)
   .handler(async ({ data }): Promise<{ title: string; messages: Json[] }> => {
     const [threadRes, messagesRes] = await Promise.all([
-      supabase.from("threads").select("title").eq("id", data.threadId).maybeSingle(),
+      supabase.from("threads").select("title, is_shared").eq("id", data.threadId).maybeSingle(),
       supabase
         .from("messages")
         .select("content")
@@ -179,7 +196,7 @@ export const getSharedThreadMessages = createServerFn({ method: "GET" })
 
     if (threadRes.error) throw new Error(threadRes.error.message);
     if (messagesRes.error) throw new Error(messagesRes.error.message);
-    if (!threadRes.data) throw new Error("Thread not found or is private");
+    if (!threadRes.data || !threadRes.data.is_shared) throw new Error("Thread not found or is private");
 
     const messages = (messagesRes.data ?? [])
       .map((row) => row.content as Json)
@@ -195,4 +212,5 @@ export const getSharedThreadMessages = createServerFn({ method: "GET" })
       messages,
     };
   });
+
 

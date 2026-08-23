@@ -35,6 +35,7 @@ export const listQueryHistory = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("query_history")
       .select(HISTORY_COLUMNS)
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(300);
     if (error) throw new Error(error.message);
@@ -48,7 +49,8 @@ export const setQueryFavorite = createServerFn({ method: "POST" })
     const { error } = await context.supabase
       .from("query_history")
       .update({ is_favorite: data.isFavorite })
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -57,7 +59,11 @@ export const deleteQueryHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => input)
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("query_history").delete().eq("id", data.id);
+    const { error } = await context.supabase
+      .from("query_history")
+      .delete()
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -69,6 +75,7 @@ export const listDashboardTiles = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("dashboard_tiles")
       .select(TILE_COLUMNS)
+      .eq("user_id", context.userId)
       .order("position", { ascending: true })
       .limit(100);
     if (error) throw new Error(error.message);
@@ -84,6 +91,7 @@ export const createDashboardTile = createServerFn({ method: "POST" })
     const { data: last } = await context.supabase
       .from("dashboard_tiles")
       .select("position")
+      .eq("user_id", context.userId)
       .order("position", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -108,7 +116,11 @@ export const deleteDashboardTile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => input)
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("dashboard_tiles").delete().eq("id", data.id);
+    const { error } = await context.supabase
+      .from("dashboard_tiles")
+      .delete()
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -121,6 +133,7 @@ export const moveDashboardTile = createServerFn({ method: "POST" })
     const { data: tiles, error } = await context.supabase
       .from("dashboard_tiles")
       .select("id, position")
+      .eq("user_id", context.userId)
       .order("position", { ascending: true });
     if (error) throw new Error(error.message);
 
@@ -136,11 +149,13 @@ export const moveDashboardTile = createServerFn({ method: "POST" })
       context.supabase
         .from("dashboard_tiles")
         .update({ position: target.position })
-        .eq("id", current.id),
+        .eq("id", current.id)
+        .eq("user_id", context.userId),
       context.supabase
         .from("dashboard_tiles")
         .update({ position: current.position })
-        .eq("id", target.id),
+        .eq("id", target.id)
+        .eq("user_id", context.userId),
     ]);
     const failed = updates.find((result) => result.error);
     if (failed?.error) throw new Error(failed.error.message);

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserButton } from "@clerk/tanstack-react-start";
+import { UserButton, useUser } from "@clerk/tanstack-react-start";
 import { History, LayoutDashboard, MessageSquarePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -9,22 +9,23 @@ import { createThread, deleteThread, listThreads } from "@/lib/threads.functions
 import { cn } from "@/lib/utils";
 import queriumMark from "@/assets/querium-mark.png";
 
-
 export const threadsQueryKey = ["threads"] as const;
 
 export function ThreadSidebar({ activeThreadId }: { activeThreadId?: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useUser();
 
   const threads = useQuery({
-    queryKey: threadsQueryKey,
+    queryKey: ["threads", user?.id],
     queryFn: () => listThreads(),
+    enabled: !!user?.id,
   });
 
   const create = useMutation({
     mutationFn: () => createThread(),
     onSuccess: async (thread) => {
-      await queryClient.invalidateQueries({ queryKey: threadsQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["threads"] });
       void navigate({ to: "/c/$threadId", params: { threadId: thread.id } });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -33,7 +34,7 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId?: string }) {
   const remove = useMutation({
     mutationFn: (threadId: string) => deleteThread({ data: { threadId } }),
     onSuccess: async (_result, threadId) => {
-      await queryClient.invalidateQueries({ queryKey: threadsQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["threads"] });
       if (threadId === activeThreadId) void navigate({ to: "/c" });
     },
     onError: (error: Error) => toast.error(error.message),
